@@ -176,12 +176,13 @@ class NodeNetwork:
     # ------------------------------------------------------------------
 
     def forward_transaction(self, leader_url: str, tx_data: dict) -> dict:
-        """
-        POST /transactions — не-лидер пересылает транзакцию лидеру.
-        """
         url = f"{leader_url}/transactions"
+        headers = {}
+        token = tx_data.pop("_registrar_token", None)
+        if token:
+            headers["X-Registrar-Token"] = token
         try:
-            response = requests.post(url, json=tx_data, timeout=self.timeout)
+            response = requests.post(url, json=tx_data, headers=headers, timeout=self.timeout)
             return {
                 "status_code": response.status_code,
                 "response": response.json() if response.content else {},

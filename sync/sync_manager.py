@@ -236,17 +236,17 @@ class SyncManager:
 
     def process_vote(self, proposal_id: str, voter_id: str, vote: str) -> Dict[str, Any]:
         """Обрабатывает голос от другой ноды."""
-        if not self.consensus_manager:
-            return {"status": "error", "message": "ConsensusManager не инициализирован"}
-
+        print(f"[DEBUG process_vote] proposal_id={proposal_id}, voter_id={voter_id}, vote={vote}")
         proposal = self.consensus_manager.add_vote(proposal_id, voter_id, vote)
+        print(
+            f"[DEBUG process_vote] proposal={proposal}, status={proposal.status if proposal else None}, votes={proposal.votes if proposal else None}")
         if not proposal:
             return {"status": "error", "message": "Предложение не найдено"}
-
         if proposal.status == "confirmed":
+            print(f"[DEBUG process_vote] QUORUM REACHED, adding block")
             from core.block import Block
             new_block = Block.from_dict(proposal.block_data)
-            new_block.status = "confirmed"  # <--- ВАЖНО: ставим статус confirmed
+            new_block.status = "confirmed"
             with self.blockchain.lock:
                 self.blockchain.chain.append(new_block)
                 self.blockchain.storage.save(self.blockchain.chain)

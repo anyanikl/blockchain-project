@@ -3,6 +3,8 @@ node.py
 
 Запуск ноды блокчейн-реестра (API-слой на Flask).
 Спринт 5: синхронизация, события, консенсус (лидер + кворум).
+Добавлены: /login, /mempool, /chain/validate, /proposals (GET),
+обогащение /nodes, поддержка SELL_LAND, защита @require_registrar.
 
 Запуск лидера:
     python node.py --port 8000 --leader --peers http://127.0.0.1:8001,http://127.0.0.1:8002
@@ -14,6 +16,7 @@ import argparse
 import time
 import uuid
 import threading
+from functools import wraps
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
@@ -43,6 +46,62 @@ consensus_manager: ConsensusManager = None
 sync_manager: SyncManager = None
 is_leader: bool = False
 self_url: str = ""
+
+
+# ==================================================================
+# Простая демо-авторизация (для защиты регистраторских роутов)
+# ==================================================================
+# В реальном проекте — JWT + БД пользователей + хеширование паролей.
+# Здесь — два захардкоженных аккаунта для демонстрации RBAC.
+
+DEMO_USERS = {
+    "user": {"password": "user", "role": "USER", "token": "user-token"},
+    "registrar": {"password": "registrar", "role": "REGISTRAR", "token": "demo-registrar-token"},
+}
+
+
+@app.route("/login", methods=["POST"])
+def login():
+    """
+    POST /login — демо-аутентификация.
+    Тело: {"login": "...", "password": "..."}
+    Ответ: {"status":"success","role":"USER|REGISTRAR","token":"...","login":"..."}
+    """
+    data = request.get_json() or {}
+    login_ = data.get("login", "").strip().lower()
+    password = data.get("password", "")
+
+    user = DEMO_USERS.get(login_)
+    if not user or user["password"] != password:
+        event_log.add("WARNING", "AUTH", "LOGIN_FAILED", f"Неудачный вход: {login_}")
+        return _err(ErrorCode.FORBIDDEN, "Неверный логин или пароль")
+
+    event_log.add("INFO", "AUTH", "LOGIN_SUCCESS", f"Вход: {login_} ({user['role']})")
+    return jsonify({
+        "status": "success",
+        "login": login_,
+        "role": user["role"],
+        "token": user["token"],
+    }), 200
+
+
+def require_registrar(f):
+    """
+    Декоратор: пускает только с корректным X-Registrar-Token.
+    Используется для POST /transactions и POST /blocks/mine.
+    """
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        token = request.headers.get("X-Registrar-Token", "")
+        if token != DEMO_USERS["registrar"]["token"]:
+            event_log.add(
+                "WARNING", "AUTH", "FORBIDDEN",
+                f"Отказано в доступе к {request.path}: неверный токен регистратора",
+            )
+            return _err(ErrorCode.FORBIDDEN,
+                        "Требуется роль REGISTRAR (заголовок X-Registrar-Token)")
+        return f(*args, **kwargs)
+    return wrapper
 
 
 # ==================================================================
@@ -360,13 +419,43 @@ def get_proposal(proposal_id):
     return jsonify(proposal.to_dict())
 
 
+@app.route("/proposals", methods=["GET"])
+def list_proposals():
+    """
+    GET /proposals — список всех предложений (для панели согласования).
+    """
+    proposals = [p.to_dict() for p in consensus_manager.proposals.values()]
+    return jsonify(proposals)
+
+
 # ==================================================================
 # ЛОКАЛЬНЫЙ API ДЛЯ UI (п. 7)
 # ==================================================================
 
 @app.route("/nodes", methods=["GET"])
 def get_nodes():
-    return jsonify(sync_manager.get_peers_snapshot())
+    """
+    GET /nodes — снимок пиров + обогащение role/is_leader/chain_length.
+    """
+    peers_snapshot = sync_manager.get_peers_snapshot()
+
+    for peer in peers_snapshot:
+        if peer.get("is_self"):
+            peer["role"] = "leader" if is_leader else "follower"
+            peer["is_leader"] = is_leader
+            peer["chain_length"] = len(blockchain.get_chain())
+        else:
+            status = NodeNetwork([peer["url"]]).get_peer_status(peer["url"])
+            if "error" not in status:
+                peer["role"] = status.get("role", "follower")
+                peer["is_leader"] = status.get("is_leader", False)
+                peer["chain_length"] = status.get("chain_length", 0)
+            else:
+                peer["role"] = "unknown"
+                peer["is_leader"] = False
+                peer["chain_length"] = 0
+
+    return jsonify(peers_snapshot)
 
 
 @app.route("/nodes", methods=["POST"])
@@ -397,31 +486,82 @@ def trigger_sync():
     return jsonify(result), 200
 
 
+@app.route("/mempool", methods=["GET"])
+def get_mempool():
+    """GET /mempool — транзакции, ожидающие майнинга."""
+    pending = blockchain.get_pending_transactions()
+    return jsonify([tx.to_dict() for tx in pending])
+
+
+@app.route("/chain/validate", methods=["GET"])
+def validate_chain():
+    """GET /chain/validate — полная проверка цепочки (ValidationReport)."""
+    report = blockchain.is_valid()
+    return jsonify({
+        "is_valid": report.is_valid,
+        "errors": [
+            {
+                "block_index": e.block_index,
+                "tx_index": e.tx_index,
+                "error_type": e.error_type,
+                "expected": e.expected,
+                "actual": e.actual,
+                "description": e.description,
+            } for e in report.errors
+        ],
+    })
+
+
 # ==================================================================
 # ТРАНЗАКЦИИ И МАЙНИНГ
 # ==================================================================
 
 @app.route("/transactions", methods=["POST"])
+@require_registrar
 def submit_transaction():
     """
-    POST /transactions:
+    POST /transactions (только REGISTRAR):
+      - REGISTER_LAND: land_id + owner (+ address, area_sqm)
+      - SELL_LAND: land_id + seller + buyer
       - если мы лидер: кладём в мемпул
       - если не лидер: пересылаем лидеру
     """
     data = request.get_json() or {}
-    if not data.get("land_id") or not data.get("owner"):
-        return _err(ErrorCode.MISSING_FIELDS, "Нужны land_id и owner")
+    tx_type = data.get("type", "REGISTER_LAND")
+
+    # Валидация полей по типу транзакции
+    if tx_type == "REGISTER_LAND":
+        if not data.get("land_id") or not data.get("owner"):
+            return _err(ErrorCode.MISSING_FIELDS,
+                        "Для REGISTER_LAND нужны land_id и owner")
+    elif tx_type == "SELL_LAND":
+        if not data.get("land_id") or not data.get("seller") or not data.get("buyer"):
+            return _err(ErrorCode.MISSING_FIELDS,
+                        "Для SELL_LAND нужны land_id, seller и buyer")
+    else:
+        return _err(ErrorCode.INVALID_PARAMS,
+                    f"Неизвестный тип транзакции: {tx_type}")
 
     tx_data = {
         "tx_id": f"tx-{uuid.uuid4().hex[:8]}",
-        "type": data.get("type", "REGISTER_LAND"),
+        "type": tx_type,
         "land_id": data.get("land_id"),
         "timestamp": int(time.time()),
         "approved_by": "REGISTRAR",
-        "owner": data.get("owner"),
-        "address": data.get("address"),
-        "area_sqm": data.get("area_sqm"),
     }
+
+    # Дополнительные поля по типу
+    if tx_type == "REGISTER_LAND":
+        tx_data["owner"] = data.get("owner")
+        tx_data["address"] = data.get("address")
+        tx_data["area_sqm"] = data.get("area_sqm")
+        extra = {"owner": data.get("owner"),
+                 "address": data.get("address"),
+                 "area_sqm": data.get("area_sqm")}
+    else:  # SELL_LAND
+        tx_data["seller"] = data.get("seller")
+        tx_data["buyer"] = data.get("buyer")
+        extra = {"seller": data.get("seller"), "buyer": data.get("buyer")}
 
     if is_leader:
         tx = Transaction(
@@ -430,11 +570,11 @@ def submit_transaction():
             land_id=tx_data["land_id"],
             timestamp=tx_data["timestamp"],
             approved_by=tx_data["approved_by"],
-            extra={"owner": tx_data["owner"], "address": tx_data["address"],
-                   "area_sqm": tx_data["area_sqm"]},
+            extra=extra,
         )
         blockchain.add_transaction(tx)
-        event_log.add("INFO", "API", "TX_ADDED", f"Транзакция {tx_data['tx_id']} в мемпул")
+        event_log.add("INFO", "API", "TX_ADDED",
+                      f"Транзакция {tx_data['tx_id']} ({tx_type}) в мемпул")
         return jsonify({"status": "success", "tx_hash": tx.tx_hash,
                         "message": "Transaction added to mempool"}), 201
 
@@ -443,7 +583,11 @@ def submit_transaction():
     if not leader_url:
         return _err(ErrorCode.LEADER_UNAVAILABLE, "Лидер недоступен, транзакция не принята")
 
-    result = NodeNetwork([leader_url]).forward_transaction(leader_url, tx_data)
+    # Лидеру пересылаем исходный data + токен (чтобы прошёл require_registrar)
+    result = NodeNetwork([leader_url]).forward_transaction(
+        leader_url,
+        {**data, "_registrar_token": DEMO_USERS["registrar"]["token"]},
+    )
     if not result["success"]:
         return _err(ErrorCode.LEADER_UNAVAILABLE,
                     f"Не удалось переслать транзакцию лидеру: {result['response']}")
@@ -453,6 +597,7 @@ def submit_transaction():
 
 
 @app.route("/submit_application", methods=["POST"])
+@require_registrar
 def submit_application():
     """Совместимость со спринтом 3–4: алиас POST /transactions."""
     return submit_transaction()
@@ -460,6 +605,7 @@ def submit_application():
 
 @app.route("/blocks/mine", methods=["POST"])
 @app.route("/mine", methods=["POST"])
+@require_registrar
 def mine_block():
     """
     POST /blocks/mine — создаёт предложение блока (только лидер).
@@ -499,8 +645,6 @@ def mine_block():
                     sync_manager.process_vote(proposal_id, br["peer"], resp["vote"])
 
         # ✅ Если кворум достигнут — commit (используем сохранённый block_data)
-        # process_vote мог удалить proposal из consensus_manager — проверяем по-другому
-        # Признак кворума: блок с таким hash уже в цепочке
         chain = blockchain.get_chain()
         block_already_added = any(b.hash == proposal_block_data.get("hash") for b in chain)
 
@@ -510,6 +654,31 @@ def mine_block():
                           f"Commit разослан пирам для блока #{proposal_block_data.get('index')}")
 
     return jsonify(result), 201
+
+
+# ==================================================================
+# ГЛОБАЛЬНЫЙ ОБРАБОТЧИК ОШИБОК
+# ==================================================================
+
+@app.errorhandler(Exception)
+def handle_exception(e):
+    """Логирует любые необработанные исключения и возвращает 500 с деталями."""
+    import traceback
+    tb = traceback.format_exc()
+    print(f"\n{'='*60}\n[UNHANDLED] {request.method} {request.path}\n{tb}\n{'='*60}\n")
+    if event_log:
+        event_log.add(
+            level="ERROR",
+            category="SYSTEM",
+            code="UNHANDLED_EXCEPTION",
+            message=f"{type(e).__name__}: {e}",
+        )
+    return jsonify({
+        "status": "error",
+        "error_code": "INTERNAL_ERROR",
+        "message": str(e),
+        "traceback": tb.split("\n")[-3:],
+    }), 500
 
 
 # ==================================================================
@@ -534,7 +703,7 @@ def main():
 
     # Инициализация
     storage_path = f"{args.data_dir}/blockchain_{args.port}.json"
-    blockchain = Blockchain(storage_path=storage_path, peers=peers)
+    blockchain = Blockchain(storage_path=storage_path, peers=peers, node_id=node_id)
     peer_registry = PeerRegistry(file_path=f"{args.data_dir}/peers_{args.port}.json")
     event_log = EventLog(max_size=200)
     consensus_manager = ConsensusManager(node_id=node_id, is_leader=is_leader, data_dir=args.data_dir)
