@@ -643,3 +643,468 @@ button[type="submit"]:hover {
 .auth-modal .demo-auth-card h2 {
     padding-right: 30px;
 }
+
+/* Управление созданием блоков */
+
+.block-controls {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.block-controls h3 {
+    margin-bottom: 10px;
+}
+
+.block-controls p {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 15px;
+}
+
+#mine-block {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 7px;
+    background: var(--green);
+    color: white;
+    font-weight: 600;
+}
+
+#mine-block:hover {
+    background: var(--green-dark);
+}
+
+#mine-block:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#block-message {
+    margin-top: 15px;
+}
+
+#block-message.success {
+    color: #477a52;
+}
+
+#block-message.error {
+    color: #b45b50;
+}
+
+#block-message.pending {
+    color: #a67c00;
+}
+
+/* Состояние сети блокчейна */
+
+.network-section {
+    margin: 40px 0;
+    padding: 25px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.network-section h2 {
+    margin: 0;
+    font-size: 25px;
+}
+
+.network-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+#node-select {
+    padding: 10px 15px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+#refresh-network {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    background: var(--green);
+    color: white;
+}
+
+#refresh-network:hover {
+    background: var(--green-dark);
+}
+
+.network-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.network-card {
+    padding: 18px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.network-card p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.network-card h3 {
+    margin: 8px 0 0;
+    font-size: 24px;
+    color: var(--green);
+}
+
+.network-table-wrapper {
+    overflow-x: auto;
+}
+
+.network-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.network-table th,
+.network-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+}
+
+.network-table th {
+    background: var(--green-light);
+    font-weight: 600;
+}
+
+.network-table tr.current-node {
+    background: var(--background);
+}
+
+.node-online {
+    color: #477a52;
+}
+
+.node-offline {
+    color: #b45b50;
+}
+
+#network-message {
+    margin-top: 20px;
+    font-weight: 600;
+}
+
+#network-updated,
+#network-known {
+    font-size: 12px;
+}
+
+/* Просмотр блокчейна */
+
+.blockchain-section {
+    margin: 40px 0;
+    padding: 25px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.blockchain-section h2 {
+    margin: 0;
+    font-size: 25px;
+}
+
+#refresh-blockchain {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    background: var(--green);
+    color: white;
+}
+
+#refresh-blockchain:hover {
+    background: var(--green-dark);
+}
+
+#refresh-blockchain:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#blockchain-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.block-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--background);
+}
+
+.block-item summary {
+    padding: 18px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--green);
+}
+
+.block-content {
+    padding: 18px;
+    border-top: 1px solid var(--border);
+}
+
+.block-field {
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+}
+
+.block-field strong {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.transaction-card {
+    margin-top: 12px;
+    padding: 15px;
+    background: var(--green-light);
+    border-radius: 8px;
+}
+
+.transaction-card h4 {
+    margin: 0 0 10px;
+}
+
+#blockchain-message {
+    font-size: 14px;
+}
+
+/* Синхронизация блокчейна */
+
+.sync-panel {
+    margin-top: 25px;
+    padding-top: 25px;
+    border-top: 1px solid var(--border);
+}
+
+.sync-panel h3 {
+    margin-top: 0;
+}
+
+.sync-panel .network-summary {
+    margin-top: 20px;
+}
+
+#sync-button {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 7px;
+    background: var(--green);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#sync-button:hover {
+    background: var(--green-dark);
+}
+
+#sync-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#sync-message,
+#sync-info {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+#sync-message.success {
+    color: #477a52;
+}
+
+#sync-message.error {
+    color: #b45b50;
+}
+
+#sync-message.pending {
+    color: #a67c00;
+}
+
+#sync-last-time {
+    font-size: 13px;
+}
+
+/* Согласование блоков */
+
+#refresh-consensus {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    background: var(--green);
+    color: white;
+    cursor: pointer;
+}
+
+#refresh-consensus:hover {
+    background: var(--green-dark);
+}
+
+.quorum-progress {
+    width: 100%;
+    height: 12px;
+    background: #e4e6e1;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+#quorum-fill {
+    width: 0;
+    height: 100%;
+    background: var(--green);
+    transition: width 0.3s;
+}
+
+.vote-accept {
+    color: #477a52;
+    font-weight: 600;
+}
+
+.vote-reject {
+    color: #b45b50;
+    font-weight: 600;
+}
+
+.vote-pending {
+    color: #a67c00;
+}
+
+#consensus-message {
+    margin-top: 20px;
+    font-size: 14px;
+}
+
+#mine-hint {
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+/* Журнал событий и ошибок */
+
+#refresh-events {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 7px;
+    background: var(--green);
+    color: white;
+    cursor: pointer;
+}
+
+#refresh-events:hover {
+    background: var(--green-dark);
+}
+
+#refresh-events:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#events-level,
+#events-category {
+    padding: 10px 15px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+#events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.event-card {
+    padding: 15px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--green);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+.event-card.level-warning {
+    border-left-color: #a67c00;
+}
+
+.event-card.level-error {
+    border-left-color: #b45b50;
+}
+
+.event-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 12px;
+}
+
+.event-time {
+    margin-left: auto;
+    color: var(--muted);
+}
+
+.event-code {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.event-description {
+    margin: 5px 0;
+}
+
+.event-extra {
+    margin: 5px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.event-level {
+    font-weight: 600;
+}
+
+.level-info .event-level,
+#events-info-count {
+    color: #477a52;
+}
+
+.level-warning .event-level,
+#events-warning-count {
+    color: #a67c00;
+}
+
+.level-error .event-level,
+#events-error-count {
+    color: #b45b50;
+}
+
+#events-updated {
+    font-size: 12px;
+}
