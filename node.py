@@ -387,16 +387,17 @@ def receive_vote(proposal_id):
     if not voter_id or vote not in ("accept", "reject"):
         return _err(ErrorCode.MISSING_FIELDS, "Нужны voter_id и vote=accept|reject")
 
-    # Делегируем в SyncManager.process_vote — он уже умеет фиксить при кворуме
+    proposal = consensus_manager.get_proposal(proposal_id)
+    block_data = proposal.block_data if proposal else None
+
     result = sync_manager.process_vote(proposal_id, voter_id, vote)
 
     if result.get("status") == "success" and result.get("message") == "Block confirmed and added":
         # Кворум достигнут — рассылаем commit всем пирам
-        proposal = consensus_manager.get_proposal(proposal_id)
-        if proposal:
-            NodeNetwork(peers).broadcast_commit(proposal_id, proposal.block_data)
+        if block_data:
+            NodeNetwork(peers).broadcast_commit(proposal_id, block_data)
             event_log.add("INFO", "CONSENSUS", "QUORUM_REACHED",
-                          f"Блок #{proposal.block_data.get('index')} подтверждён (кворум)")
+                          f"Блок #{block_data.get('index')} подтверждён (кворум)")
 
     return jsonify(result), 200
 

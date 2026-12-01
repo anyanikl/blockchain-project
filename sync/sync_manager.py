@@ -316,6 +316,7 @@ class SyncManager:
         added_blocks = []
 
         self._node_state = "syncing"
+        self._syncing = True
         self.event_log.add(
             level="INFO",
             category="SYNC",
@@ -358,7 +359,6 @@ class SyncManager:
                         "message": f"Синхронизация прервана на блоке #{index}: {code}"
                     }
 
-                # ✅ Если блок уже есть — пропускаем (не добавляем повторно)
                 if code == "BLOCK_ALREADY_EXISTS":
                     continue
 
@@ -406,6 +406,10 @@ class SyncManager:
                 "blocks_added": 0,
                 "message": str(e)
             }
+
+        finally:
+            self._syncing = False
+
 
     def _rollback_blocks(self, blocks_to_remove: List) -> None:
         """Откатывает добавленные блоки (атомарность)."""
