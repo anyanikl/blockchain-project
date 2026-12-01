@@ -171,5 +171,71 @@
     "previous_hash": "1ae96b63e510f1c2fa36edcebc1bca72f45328b64c879699e6a2e264268b3a9c",
     "nonce": 0,
     "hash": "32560d0aca5ccd9a5a2b0d74fdfc0537be69a1b070fc8dc29d94c521c5e4d3c8"
+  },
+  {
+    "index": 8,
+    "timestamp": 1794496198,
+    "transactions": [
+      {
+        "tx_id": "tx-88fde349",
+        "application_id": null,
+        "type": "REGISTER_LAND",
+        "land_id": "LAND-007",
+        "timestamp": 1794496198,
+        "created_at": null,
+        "approved_by": "REGISTRAR",
+        "tx_hash": "de8b6b354ea9ef08fad25ce4dcd73efdb2cbd95e7c6bbea40d8cf5f66253837e",
+        "owner": "Хакимова Эльза Алмазовна",
+        "address": "ул. Кремлевская 18",
+        "area_sqm": 500
+      }
+    ],
+    "previous_hash": "32560d0aca5ccd9a5a2b0d74fdfc0537be69a1b070fc8dc29d94c521c5e4d3c8",
+    "nonce": 0,
+    "hash": "f8495bd33a6f76d58011a3510eae1f456aad50b7cd37ae7fe9c20448a5209441"
+  },
+  {
+    "index": 9,
+    "timestamp": 1794496776,
+    "transactions": [
+      {
+        "tx_id": "tx-1794496776",
+        "application_id": null,
+        "type": "REGISTER_LAND",
+        "land_id": "land-1794496776",
+        "timestamp": 1794496776,
+        "created_at": null,
+        "approved_by": "REGISTRAR",
+        "tx_hash": "2367a8b763cc798dadd6212a714ffba0d03b513fdf76b0ee62a0a80b2d11db26",
+        "owner": "DemoUser",
+        "address": "Demo St",
+        "area_sqm": 100.0
+      }
+    ],
+    "previous_hash": "f8495bd33a6f76d58011a3510eae1f456aad50b7cd37ae7fe9c20448a5209441",
+    "nonce": 0,
+    "hash": "fed1601d6e0428095b6ffc005ecbde1cc061900355a1611039d971bd5007266f"
+  },
+  {
+    "index": 10,
+    "timestamp": 1794496776,
+    "transactions": [
+      {
+        "tx_id": "tx-1794496776",
+        "application_id": null,
+        "type": "REGISTER_LAND",
+        "land_id": "land-1794496776",
+        "timestamp": 1794496776,
+        "created_at": null,
+        "approved_by": "REGISTRAR",
+        "tx_hash": "2367a8b763cc798dadd6212a714ffba0d03b513fdf76b0ee62a0a80b2d11db26",
+        "owner": "DemoUser",
+        "address": "Demo St",
+        "area_sqm": 100.0
+      }
+    ],
+    "previous_hash": "fed1601d6e0428095b6ffc005ecbde1cc061900355a1611039d971bd5007266f",
+    "nonce": 0,
+    "hash": "c6b62c74a01813a537a3e1475daea49196b3fb20eebc0799fb8ecbf57a7d11f8"
   }
 ]
