@@ -1108,3 +1108,113 @@ button[type="submit"]:hover {
 #events-updated {
     font-size: 12px;
 }
+
+/* Отображение текущего пользователя */
+
+#current-user {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green);
+    white-space: nowrap;
+}
+
+#logout-button {
+    background: transparent;
+    color: var(--green);
+}
+
+#logout-button:hover {
+    background: var(--green-light);
+}
+
+#login-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#demo-auth-message.error {
+    color: #b45b50;
+}
+
+.header-actions {
+    flex-wrap: wrap;
+}
+
+/* ======================================
+   ПЕРЕДАЧА ЗЕМЕЛЬНОГО УЧАСТКА
+   ====================================== */
+
+#transfer-panel {
+    margin-top: 20px;
+}
+
+#open-transfer {
+    width: 100%;
+    padding: 12px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-weight: 600;
+}
+
+#open-transfer:hover {
+    background: var(--green-dark);
+}
+
+#transfer-form {
+    margin-top: 18px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 12px;
+}
+
+#transfer-form h3 {
+    font-size: 16px;
+    margin: 0;
+}
+
+#cancel-transfer {
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text);
+}
+
+#cancel-transfer:hover {
+    background: var(--green-light);
+}
+
+#transfer-message {
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+#transfer-message.success {
+    color: #477a52;
+}
+
+#transfer-message.error {
+    color: #b45b50;
+}
+
+#open-transfer:disabled,
+#transfer-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Статус ожидающей передачи участка */
+
+#transfer-status {
+    padding: 12px;
+    margin-top: 12px;
+    background: #fff5df;
+    border: 1px solid #e8d5a5;
+    border-radius: 7px;
+    color: #94701d;
+    font-size: 13px;
+    line-height: 1.5;
+}

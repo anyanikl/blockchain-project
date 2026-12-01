@@ -84,6 +84,31 @@ def login():
         "token": user["token"],
     }), 200
 
+def require_authenticated(f):
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+
+        token = request.headers.get("X-Registrar-Token", "")
+
+        allowed_tokens = (
+            DEMO_USERS["user"]["token"],
+            DEMO_USERS["registrar"]["token"]
+        )
+
+        if token not in allowed_tokens:
+            event_log.add(
+                "WARNING", "AUTH", "FORBIDDEN",
+                f"Отказано в доступе к {request.path}: неверный токен"
+            )
+
+            return _err(
+                ErrorCode.FORBIDDEN,
+                "Требуется авторизация"
+            )
+
+        return f(*args, **kwargs)
+
+    return wrapper
 
 def require_registrar(f):
     """
@@ -517,7 +542,7 @@ def validate_chain():
 # ==================================================================
 
 @app.route("/transactions", methods=["POST"])
-@require_registrar
+@require_authenticated
 def submit_transaction():
     """
     POST /transactions (только REGISTRAR):
@@ -547,7 +572,7 @@ def submit_transaction():
         "type": tx_type,
         "land_id": data.get("land_id"),
         "timestamp": int(time.time()),
-        "approved_by": "REGISTRAR",
+        "approved_by": None,
     }
 
     # Дополнительные поля по типу
@@ -572,11 +597,52 @@ def submit_transaction():
             approved_by=tx_data["approved_by"],
             extra=extra,
         )
-        blockchain.add_transaction(tx)
+        with blockchain.lock:
+
+            # Проверяем наличие ожидающей заявки на участок
+            for pending_tx in blockchain.get_pending_transactions():
+
+                if str(pending_tx.land_id) == str(tx.land_id):
+                    return _err(
+                        ErrorCode.BUSINESS_RULE_VIOLATION,
+                        "На этот участок уже подана заявка. "
+                        "Дождитесь её подтверждения."
+                    )
+
+            # Проверяем текущего владельца
+            current_owner = blockchain.get_land_owner(tx.land_id)
+
+            if tx.type == "SELL_LAND":
+
+                if current_owner is None:
+                    return _err(
+                        ErrorCode.BUSINESS_RULE_VIOLATION,
+                        "Земельный участок не существует."
+                    )
+
+                if tx.extra.get("seller") != current_owner:
+                    return _err(
+                        ErrorCode.BUSINESS_RULE_VIOLATION,
+                        "Владелец участка изменился. Обновите страницу."
+                    )
+
+            elif tx.type == "REGISTER_LAND":
+
+                if current_owner is not None:
+                    return _err(
+                        ErrorCode.BUSINESS_RULE_VIOLATION,
+                        "Участок с таким номером уже зарегистрирован."
+                    )
+
+            blockchain.add_transaction(tx)
         event_log.add("INFO", "API", "TX_ADDED",
                       f"Транзакция {tx_data['tx_id']} ({tx_type}) в мемпул")
-        return jsonify({"status": "success", "tx_hash": tx.tx_hash,
-                        "message": "Transaction added to mempool"}), 201
+        return jsonify({
+            "status": "success",
+            "tx_id": tx.tx_id,
+            "tx_hash": tx.tx_hash,
+            "message": "Transaction added to mempool"
+        }), 201
 
     # Не лидер — пересылаем лидеру
     leader_url = _find_leader_url()
@@ -586,18 +652,36 @@ def submit_transaction():
     # Лидеру пересылаем исходный data + токен (чтобы прошёл require_registrar)
     result = NodeNetwork([leader_url]).forward_transaction(
         leader_url,
-        {**data, "_registrar_token": DEMO_USERS["registrar"]["token"]},
+        {
+            **data,
+            "_registrar_token": request.headers.get(
+                "X-Registrar-Token", ""
+            )
+        },
     )
     if not result["success"]:
-        return _err(ErrorCode.LEADER_UNAVAILABLE,
-                    f"Не удалось переслать транзакцию лидеру: {result['response']}")
-    return jsonify({"status": "success", "result": "forwarded",
-                    "leader": leader_url,
-                    "tx_hash": tx_data["tx_id"]}), 201
+
+        # Возвращаем ошибку, полученную от лидера
+        if isinstance(result["response"], dict):
+            return jsonify(result["response"]), (
+                    result["status_code"] or 503
+            )
+
+        return _err(
+            ErrorCode.LEADER_UNAVAILABLE,
+            "Не удалось переслать транзакцию лидеру."
+        )
+    return jsonify({
+        "status": "success",
+        "result": "forwarded",
+        "leader": leader_url,
+        "tx_id": result["response"]["tx_id"],
+        "tx_hash": result["response"]["tx_hash"]
+    }), 201
 
 
 @app.route("/submit_application", methods=["POST"])
-@require_registrar
+@require_authenticated
 def submit_application():
     """Совместимость со спринтом 3–4: алиас POST /transactions."""
     return submit_transaction()

@@ -41,6 +41,7 @@ class Blockchain:
         self.pending_transactions: List[Transaction] = []  # мемпул
         self.peers = peers or []
         self.lock = threading.RLock()
+        self.node_id = node_id
         # UC-15 / FR-10: пробуем загрузить сохранённую цепочку
         if self.storage.exists():
             loaded = self.storage.load()
@@ -93,7 +94,8 @@ class Blockchain:
         ТЗ п.11: заявки хранятся отдельно, после одобрения
         преобразуются в транзакцию и попадают в мемпул.
         """
-        self.pending_transactions.append(tx)
+        with self.lock:
+            self.pending_transactions.append(tx)
         return {
             "status": "success",
             "message": "Transaction added to mempool",
@@ -151,12 +153,27 @@ class Blockchain:
                             "error_code": "CHAIN_BEHIND",
                         }
 
+        # Подготавливаем одобренные транзакции
+
+        approved_transactions = []
+
+        for tx in self.get_pending_transactions():
+            tx_data = tx.to_dict()
+
+            tx_data["approved_by"] = "REGISTRAR"
+
+            # Пересчитываем хеш после изменения approved_by
+            tx_data["tx_hash"] = None
+
+            approved_tx = Transaction.from_dict(tx_data)
+
+            approved_transactions.append(approved_tx.to_dict())
         # Шаг 5: создаем блок (пока не добавляем в цепочку!)
         previous_block = self.get_latest_block()
         new_block = Block(
             index=len(self.chain),
             timestamp=int(time.time()),
-            transactions=[tx.to_dict() for tx in self.pending_transactions],
+            transactions=approved_transactions,
             previous_hash=previous_block.hash,
             nonce=0,
         )

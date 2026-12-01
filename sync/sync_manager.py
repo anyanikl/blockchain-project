@@ -248,8 +248,47 @@ class SyncManager:
             new_block = Block.from_dict(proposal.block_data)
             new_block.status = "confirmed"
             with self.blockchain.lock:
+
+                # Проверяем, не был ли блок уже добавлен
+                if any(
+                        block.hash == new_block.hash
+                        for block in self.blockchain.chain
+                ):
+                    return {
+                        "status": "success",
+                        "message": "Block already confirmed"
+                    }
+
+                # Проверяем порядковый номер блока
+                if new_block.index != len(self.blockchain.chain):
+                    return {
+                        "status": "error",
+                        "message": "Invalid block index"
+                    }
+
+                # Проверяем связь с предыдущим блоком
+                if new_block.previous_hash != self.blockchain.chain[-1].hash:
+                    return {
+                        "status": "error",
+                        "message": "Previous hash mismatch"
+                    }
+
+                # Добавляем и сохраняем блок
                 self.blockchain.chain.append(new_block)
                 self.blockchain.storage.save(self.blockchain.chain)
+
+                # Удаляем подтверждённые заявки из мемпула
+                confirmed_ids = {
+                    tx["tx_id"]
+                    for tx in new_block.transactions
+                }
+
+                self.blockchain.pending_transactions = [
+                    tx
+                    for tx in self.blockchain.pending_transactions
+                    if tx.tx_id not in confirmed_ids
+                ]
+
             self.consensus_manager.clear_confirmed()
             self.event_log.add(level="INFO", category="CONSENSUS", code="QUORUM_REACHED",
                                message=f"Блок #{new_block.index} подтвержден кворумом")
