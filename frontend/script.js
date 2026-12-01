@@ -182,6 +182,10 @@ async function loadLandsFromBlockchain() {
                 processedTransactions.add(txId);
 
                 const landId = String(transaction.land_id);
+                // Не отображаем тестовые участки в реестре
+                if (landId === "TEST-001" || landId === "TEST-002") {
+                    continue;
+                }
 
                 // Используем время подтверждённого блока
                 const date = formatBlockTime(block.timestamp);
