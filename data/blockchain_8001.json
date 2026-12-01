@@ -539,5 +539,39 @@
     "nonce": 0,
     "hash": "2ce3797ce7126314ffe3a9524baa539be74d8fce61cdbf1c58a4084262ea9878",
     "status": "confirmed"
+  },
+  {
+    "index": 17,
+    "timestamp": 1796152438,
+    "transactions": [
+      {
+        "tx_id": "tx-05b10d2f",
+        "application_id": null,
+        "type": "SELL_LAND",
+        "land_id": "2",
+        "timestamp": 1796152371,
+        "created_at": null,
+        "approved_by": "REGISTRAR",
+        "tx_hash": "84ebe71be4bb81ed14b4421d88a1bfea6e0f738dcff9868f96bedf3be572d7da",
+        "seller": "Иванова Екатерина Федоровна",
+        "buyer": "Пригожин Илья Николаевич"
+      },
+      {
+        "tx_id": "tx-29006281",
+        "application_id": null,
+        "type": "SELL_LAND",
+        "land_id": "4",
+        "timestamp": 1796152408,
+        "created_at": null,
+        "approved_by": "REGISTRAR",
+        "tx_hash": "7a0657e376d9afdccece536b91c723ad60b35755e12fc34a5384946cfe3ceb28",
+        "seller": "Зайнуллина Эльвина Раушановна",
+        "buyer": "Дубровин Евгений Александрович"
+      }
+    ],
+    "previous_hash": "2ce3797ce7126314ffe3a9524baa539be74d8fce61cdbf1c58a4084262ea9878",
+    "nonce": 0,
+    "hash": "f2d23333854c1156eeb530cbf101efb67a32ff34e1b21e3b41c8c7ddec6bae00",
+    "status": "confirmed"
   }
 ]

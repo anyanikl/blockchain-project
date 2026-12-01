@@ -2,15 +2,15 @@
   {
     "node_id": "node_8000",
     "url": "http://127.0.0.1:8000",
-    "last_seen": 1796139027,
+    "last_seen": 1796152571,
     "status": "online",
-    "chain_length": 17
+    "chain_length": 18
   },
   {
     "node_id": "node_8001",
     "url": "http://127.0.0.1:8001",
-    "last_seen": 1796139027,
+    "last_seen": 1796152571,
     "status": "online",
-    "chain_length": 17
+    "chain_length": 18
   }
 ]

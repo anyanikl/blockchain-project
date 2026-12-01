@@ -82,16 +82,59 @@
 
     </section>
 
+<section id="applications-section"
+         class="registration-section">
 
-    <section id="applications-section"
-             class="registration-section">
+    <h2>Подтверждение заявок</h2>
 
-        <h2>Подтверждение заявок</h2>
+    <p>
+        Просмотрите поступившие заявки пользователей
+        перед созданием нового блока.
+    </p>
 
-        <p>
-            Создайте блок для подтверждения
-            поступивших заявок пользователей.
-        </p>
+    <div class="network-summary">
+
+        <div class="network-card">
+            <p>Всего заявок</p>
+            <strong id="applications-count">—</strong>
+        </div>
+
+        <div class="network-card">
+            <p>Регистрация участков</p>
+            <strong id="applications-register">—</strong>
+        </div>
+
+        <div class="network-card">
+            <p>Передача собственности</p>
+            <strong id="applications-transfer">—</strong>
+        </div>
+
+        <div class="network-card">
+            <p>Источник данных</p>
+            <strong>8000</strong>
+        </div>
+
+    </div>
+
+    <div class="applications-toolbar">
+
+        <h3>Поступившие заявки</h3>
+
+        <button type="button" id="refresh-applications">
+            Обновить
+        </button>
+
+    </div>
+
+    <div id="applications-list"></div>
+
+    <p id="applications-message"
+       aria-live="polite"></p>
+
+    <p id="applications-updated"
+       class="muted"></p>
+
+    <div class="block-controls">
 
         <button type="button" id="mine-block" disabled>
             Создать и согласовать блок
@@ -101,7 +144,9 @@
 
         <p id="block-message" aria-live="polite"></p>
 
-    </section>
+    </div>
+
+</section>
 
 
     <section id="network-section" class="network-section">

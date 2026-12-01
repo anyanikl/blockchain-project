@@ -767,6 +767,11 @@ const consensusMessage = document.querySelector("#consensus-message");
 let mining = false;
 let consensusLoading = false;
 let mineNodeStatus = null;
+// Ожидающие заявки пользователей
+
+let pendingApplications = null;
+
+let applicationsLoading = false;
 
 // Восстанавливаем последнее известное предложение
 let lastProposal = JSON.parse(
@@ -822,11 +827,23 @@ function updateMineButton() {
         hint.textContent =
             "Нода не готова к созданию нового блока.";
 
-    } else {
+    } else if (pendingApplications === null) {
 
-        mineButton.disabled = false;
-        hint.textContent = "Нода готова к созданию блока.";
-    }
+    hint.textContent =
+        "Не удалось проверить наличие заявок.";
+
+} else if (pendingApplications.length === 0) {
+
+    hint.textContent =
+        "Нет заявок для создания нового блока.";
+
+} else {
+
+    mineButton.disabled = false;
+
+    hint.textContent =
+        `Ожидают подтверждения: ${pendingApplications.length}`;
+}
 }
 
 // Отображение результатов согласования
@@ -1196,11 +1213,14 @@ mineButton.addEventListener("click", async function() {
 
     } finally {
 
-        mining = false;
+    mining = false;
 
-        await loadNetworkStatus();
-        updateMineButton();
-    }
+    await loadNetworkStatus();
+
+    await loadApplications();
+
+    updateMineButton();
+}
 });
 
 // Переход к разделу согласования
@@ -1563,4 +1583,309 @@ loadEvents();
 
 // Автоматическое обновление каждые 5 секунд
 
-setInterval(loadEvents, 5000);}
+setInterval(loadEvents, 5000);
+// ======================================
+// ПОСТУПИВШИЕ ЗАЯВКИ
+// ======================================
+
+const applicationsList =
+    document.querySelector("#applications-list");
+
+const applicationsMessage =
+    document.querySelector("#applications-message");
+
+const refreshApplications =
+    document.querySelector("#refresh-applications");
+
+
+// Создание карточки заявки
+
+function createApplicationCard(transaction) {
+
+    const card = document.createElement("div");
+
+    card.className = "application-card";
+
+    const title = document.createElement("h3");
+
+
+    // Определяем тип заявки
+
+    if (transaction.type === "REGISTER_LAND") {
+
+        title.textContent = "Регистрация участка";
+
+    } else if (transaction.type === "SELL_LAND") {
+
+        title.textContent = "Передача права собственности";
+
+    } else {
+
+        title.textContent = transaction.type;
+    }
+
+    card.appendChild(title);
+
+
+    // Общая информация
+
+    addBlockField(
+        card,
+        "Номер участка",
+        transaction.land_id
+    );
+
+
+    // Данные регистрации нового участка
+
+    if (transaction.type === "REGISTER_LAND") {
+
+        addBlockField(
+            card,
+            "Владелец",
+            transaction.owner
+        );
+
+        addBlockField(
+            card,
+            "Адрес",
+            transaction.address
+        );
+
+        addBlockField(
+            card,
+            "Площадь (м²)",
+            transaction.area_sqm
+        );
+    }
+
+
+    // Данные передачи права собственности
+
+    if (transaction.type === "SELL_LAND") {
+
+        addBlockField(
+            card,
+            "Текущий владелец",
+            transaction.seller
+        );
+
+        addBlockField(
+            card,
+            "Новый владелец",
+            transaction.buyer
+        );
+    }
+
+
+    // Дополнительная информация
+
+    addBlockField(
+        card,
+        "ID транзакции",
+        transaction.tx_id
+    );
+
+    addBlockField(
+        card,
+        "Дата подачи",
+        formatBlockTime(transaction.timestamp)
+    );
+
+
+    // Статус заявки
+
+    const status = document.createElement("p");
+
+    status.className = "application-status";
+
+    status.textContent = "Ожидает подтверждения";
+
+    card.appendChild(status);
+
+    return card;
+}
+// Отображение списка заявок
+
+function renderApplications() {
+
+    applicationsList.innerHTML = "";
+
+
+    // Если данные недоступны
+
+    if (pendingApplications === null) {
+
+        document.querySelector("#applications-count")
+            .textContent = "—";
+
+        document.querySelector("#applications-register")
+            .textContent = "—";
+
+        document.querySelector("#applications-transfer")
+            .textContent = "—";
+
+        return;
+    }
+
+
+    // Подсчитываем заявки по типам
+
+    const registerCount = pendingApplications.filter(
+        tx => tx.type === "REGISTER_LAND"
+    ).length;
+
+    const transferCount = pendingApplications.filter(
+        tx => tx.type === "SELL_LAND"
+    ).length;
+
+
+    // Обновляем счётчики
+
+    document.querySelector("#applications-count")
+        .textContent = pendingApplications.length;
+
+    document.querySelector("#applications-register")
+        .textContent = registerCount;
+
+    document.querySelector("#applications-transfer")
+        .textContent = transferCount;
+
+
+    // Проверяем наличие заявок
+
+    if (pendingApplications.length === 0) {
+
+        applicationsMessage.textContent =
+            "Новых заявок нет.";
+
+        return;
+    }
+
+
+    // Создаём карточки заявок
+
+    pendingApplications.forEach(transaction => {
+
+        const card = createApplicationCard(transaction);
+
+        applicationsList.appendChild(card);
+
+    });
+
+
+    applicationsMessage.textContent =
+        `Ожидают подтверждения: ${pendingApplications.length}`;
+}
+// Загрузка заявок из мемпула лидера
+
+async function loadApplications() {
+
+    if (applicationsLoading || !isRegistrar()) {
+        return;
+    }
+
+    applicationsLoading = true;
+
+    refreshApplications.disabled = true;
+
+    try {
+
+        const response = await fetch(
+            `${LEADER_URL}/mempool`, {
+
+                cache: "no-store",
+
+                signal: AbortSignal.timeout(5000)
+
+            }
+        );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Не удалось получить список заявок."
+            );
+        }
+
+
+        const transactions = await response.json();
+
+
+        if (!Array.isArray(transactions)) {
+
+            throw new Error(
+                "Некорректный ответ сервера."
+            );
+        }
+
+
+        // Проверяем, изменился ли список заявок
+
+        const changed =
+            JSON.stringify(transactions) !==
+            JSON.stringify(pendingApplications);
+
+
+        pendingApplications = transactions;
+
+
+        // Обновляем карточки только при изменениях
+
+        if (changed) {
+
+            renderApplications();
+        }
+
+
+        applicationsMessage.className = "";
+
+
+        // Время последнего успешного обновления
+
+        document.querySelector("#applications-updated")
+            .textContent =
+                "Последнее обновление: " +
+                new Date().toLocaleTimeString("ru-RU");
+
+
+    } catch (error) {
+
+        pendingApplications = null;
+
+        renderApplications();
+
+        applicationsMessage.textContent =
+            "Не удалось загрузить заявки. " +
+            "Проверьте доступность ноды-лидера.";
+
+        applicationsMessage.className = "error";
+
+
+    } finally {
+
+        applicationsLoading = false;
+
+        refreshApplications.disabled = false;
+
+        updateMineButton();
+    }
+}
+// Ручное обновление заявок
+
+refreshApplications.addEventListener(
+    "click",
+    loadApplications
+);
+
+
+// Первоначальная загрузка
+
+loadApplications();
+
+
+// Автоматическое обновление
+
+setInterval(loadApplications, 5000);
+}

@@ -1218,3 +1218,80 @@ button[type="submit"]:hover {
     font-size: 13px;
     line-height: 1.5;
 }
+
+/* ======================================
+   ЗАЯВКИ ПОЛЬЗОВАТЕЛЕЙ
+   ====================================== */
+
+.applications-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 25px;
+    margin-bottom: 15px;
+}
+
+.applications-toolbar h3 {
+    margin: 0;
+}
+
+#refresh-applications {
+    padding: 10px 15px;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+#refresh-applications:hover {
+    background: var(--green-dark);
+}
+
+#refresh-applications:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#applications-list {
+    display: grid;
+    gap: 15px;
+}
+
+.application-card {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--background);
+    overflow-wrap: anywhere;
+}
+
+.application-card h3 {
+    margin-top: 0;
+    color: var(--green);
+    font-size: 17px;
+}
+
+.application-status {
+    padding-top: 12px;
+    margin-bottom: 0;
+    border-top: 1px solid var(--border);
+    color: #94701d;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#applications-message {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+#applications-message.error {
+    color: #b45b50;
+}
+
+#applications-updated {
+    margin-top: 10px;
+    font-size: 12px;
+}
