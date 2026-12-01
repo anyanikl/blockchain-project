@@ -36,7 +36,7 @@ class Blockchain:
     GENESIS_PREVIOUS_HASH = "0" * 64
     GENESIS_TIMESTAMP = 1792000000
 
-    def __init__(self, storage_path: str = "blockchain.json", peers: list = None):
+    def __init__(self, storage_path: str = "blockchain.json", peers: list = None, node_id: str = "node"):
         self.storage = BlockchainStorage(storage_path)
         self.pending_transactions: List[Transaction] = []  # мемпул
         self.peers = peers or []
@@ -52,6 +52,7 @@ class Blockchain:
         # создаём genesis-блок
         self.chain = [self._create_genesis_block()]
         self.storage.save(self.chain)
+        self.node_id = node_id
 
     # Genesis
 
@@ -164,7 +165,7 @@ class Blockchain:
         if consensus_manager:
             proposal = consensus_manager.create_proposal(
                 block_data=new_block.to_dict(),
-                leader_id=self.node_id if hasattr(self, 'node_id') else "leader"
+                leader_id=self.node_id
             )
             return {
                 "status": "success",
