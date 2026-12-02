@@ -34,6 +34,7 @@ class SyncManager:
         self.node_network = node_network
         self.blockchain = blockchain
         self.node_id = node_id
+        self._last_file_hash: str = ""
 
         self._fail_counts: Dict[str, int] = {}  # url -> количество неудач
         self._last_sync_at: int = 0
@@ -141,6 +142,30 @@ class SyncManager:
         Вычисляет состояние БЕЗ сетевых запросов (чтобы не было рекурсии).
         Приоритет: corrupted > fork_detected > syncing > behind > synced.
         """
+        # 0. Проверяем, не изменился ли файл на диске (порча извне)
+        try:
+            current_hash = self.blockchain.storage.file_hash()
+            if current_hash and current_hash != self._last_file_hash:
+                # Файл изменился — перечитываем
+                loaded = self.blockchain.storage.reload()
+                if loaded:
+                    with self.blockchain.lock:
+                        self.blockchain.chain = loaded
+                self._last_file_hash = current_hash
+                self.event_log.add(
+                    level="WARNING", category="INTEGRITY",
+                    code="CHAIN_FILE_CHANGED",
+                    message="Файл blockchain изменился на диске — перечитан",
+                )
+            elif not self._last_file_hash:
+                self._last_file_hash = current_hash
+        except Exception as e:
+            self.event_log.add(
+                level="ERROR", category="INTEGRITY",
+                code="CHAIN_RELOAD_ERROR",
+                message=f"Не удалось перечитать файл: {e}",
+            )
+
         # 1. corrupted
         report = self.blockchain.is_valid()
         if not report.is_valid:
@@ -157,7 +182,6 @@ class SyncManager:
         # 4. behind — по ДАННЫМ ИЗ peer_registry (без HTTP!)
         our_length = len(self.blockchain.get_chain())
         for peer in self.peer_registry.get_all_peers():
-            # Используем chain_length, сохранённый pull-циклом
             peer_length = getattr(peer, "chain_length", 0) or 0
             if peer.status == "online" and peer_length > our_length:
                 return "behind"

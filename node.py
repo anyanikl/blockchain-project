@@ -537,7 +537,47 @@ def validate_chain():
         ],
     })
 
-
+@app.route("/chain/reload", methods=["POST"])
+def reload_chain():
+    """
+    POST /chain/reload — принудительно перечитывает blockchain_*.json с диска.
+    Полезно, если файл изменили вручную (демо порчи цепочки).
+    """
+    try:
+        loaded = blockchain.storage.reload()
+        if not loaded:
+            return _err(ErrorCode.INTERNAL_ERROR, "Не удалось загрузить цепочку (файл битый или пустой)")
+        with blockchain.lock:
+            blockchain.chain = loaded
+        # Обновляем кэш хеша в sync_manager
+        try:
+            sync_manager._last_file_hash = blockchain.storage.file_hash()
+        except Exception:
+            pass
+        report = blockchain.is_valid()
+        event_log.add(
+            level="INFO" if report.is_valid else "ERROR",
+            category="INTEGRITY",
+            code="CHAIN_RELOADED",
+            message=f"Цепочка перезагружена: {len(blockchain.chain)} блоков, is_valid={report.is_valid}",
+        )
+        return jsonify({
+            "status": "success",
+            "chain_length": len(blockchain.chain),
+            "is_valid": report.is_valid,
+            "errors": [
+                {"block_index": e.block_index, "error_type": e.error_type,
+                 "expected": e.expected, "actual": e.actual}
+                for e in report.errors
+            ],
+        }), 200
+    except Exception as e:
+        event_log.add(
+            level="ERROR", category="INTEGRITY",
+            code="CHAIN_RELOAD_ERROR",
+            message=f"Ошибка перезагрузки: {e}",
+        )
+        return _err(ErrorCode.INTERNAL_ERROR, f"Ошибка перезагрузки: {e}")
 # ==================================================================
 # ТРАНЗАКЦИИ И МАЙНИНГ
 # ==================================================================

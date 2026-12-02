@@ -15,6 +15,7 @@ import json
 import os
 import shutil
 from typing import List, TYPE_CHECKING
+import hashlib
 
 from core.transaction import Transaction
 
@@ -64,6 +65,19 @@ class BlockchainStorage:
             return chain
         except (FileNotFoundError, json.JSONDecodeError, KeyError):
             return []
+
+    def file_hash(self) -> str:
+        if not self.exists():
+            return ""
+        h = hashlib.sha256()
+        with open(self.file_path, "rb") as f:
+            for chunk in iter(lambda: f.read(65536), b""):
+                h.update(chunk)
+        return h.hexdigest()
+
+    def reload(self) -> List["Block"]:
+        """Перечитывает файл с диска и возвращает новую цепочку."""
+        return self.load()
 
     def _migrate_transactions(self, chain: List["Block"]) -> List["Block"]:
         needs_migration = any(
