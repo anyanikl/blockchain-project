@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Земельный реестр</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+<header class="header">
+    <div class="logo">
+        <div class="logo-icon">З</div>
+        <div>
+            <h2>Земельный реестр</h2>
+            <p>Участки и история владения</p>
+        </div>
+    </div>
+
+    <div class="header-actions">
+        <button type="button" id="open-admin" hidden>
+            Панель администратора
+        </button>
+        <div id="connection-status" class="connection-status">
+            Проверяем подключение...
+        </div>
+
+        <button type="button" id="open-login">
+            Войти
+        </button>
+        <span id="current-user" hidden></span>
+
+        <button type="button" id="logout-button" hidden>
+            Выйти
+        </button>
+
+        <button type="button" id="open-registration">
+            Зарегистрировать участок
+        </button>
+    </div>
+</header>
+
+
+<main class="container">
+
+    <section class="intro">
+        <p class="eyebrow">РЕЕСТР ЗЕМЕЛЬНЫХ УЧАСТКОВ</p>
+        <h1>Найдите нужный участок</h1>
+        <p class="intro-text">
+            Посмотрите информацию о земельном участке,
+            его текущем владельце и истории владения.
+        </p>
+    </section>
+
+    <section class="search-panel">
+        <label for="search-input">
+            Название, адрес или номер участка
+        </label>
+
+        <form id="search-form">
+            <input
+                type="text"
+                id="search-input"
+                placeholder="Например, Сосновый берег или 104"
+            >
+            <button type="submit">Найти участок →</button>
+        </form>
+
+        <p class="hint">
+            Введите данные участка, чтобы найти его в реестре.
+        </p>
+    </section>
+
+    <div id="auth-modal" class="auth-modal" hidden>
+
+    <div class="auth-modal-content">
+
+        <button type="button" id="close-auth-modal"
+                class="close-modal">
+            ×
+        </button>
+
+        <section class="demo-auth-section">
+
+            <div class="demo-auth-card">
+
+                <h2>Вход в личный кабинет</h2>
+
+                <p>Введите логин и пароль для входа в систему.</p>
+
+                <form id="login-form">
+
+                    <div class="demo-auth-field">
+
+                        <label for="login">Логин</label>
+
+                        <input
+                            type="text"
+                            id="login"
+                            placeholder="Введите логин"
+                            autocomplete="username"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="demo-auth-field">
+
+                        <label for="password">Пароль</label>
+
+                        <input
+                            type="password"
+                            id="password"
+                            placeholder="Введите пароль"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                    </div>
+
+                    <button type="submit" id="login-submit">
+                        Войти
+                    </button>
+
+                </form>
+
+                <p id="demo-auth-message" aria-live="polite"></p>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
+
+
+    <section id="results-section">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">РЕЗУЛЬТАТЫ</p>
+                <h2 id="results-title">Земельные участки</h2>
+            </div>
+            <span id="results-count"></span>
+        </div>
+
+        <div id="results" class="results-grid"></div>
+
+        <div id="empty-state" class="empty-state" hidden>
+            <h3>Участок не найден</h3>
+            <p>
+                Проверьте введённые данные и попробуйте ещё раз.
+            </p>
+        </div>
+    </section>
+
+    <section id="registration-section" class="registration-section">
+    <h2>Заявка на регистрацию земельного участка</h2>
+
+    <p>
+        Заполните данные нового участка.
+        Запись появится в реестре после подтверждения регистратором.
+    </p>
+
+    <form id="registration-form">
+        <div class="form-group">
+            <label for="land-id">Номер участка</label>
+            <input
+                type="text"
+                id="land-id"
+                placeholder="Например, LAND-004"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="owner">ФИО владельца</label>
+            <input
+                type="text"
+                id="owner"
+                placeholder="Например, Иванов Иван Иванович"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="address">Адрес участка</label>
+            <input
+                type="text"
+                id="address"
+                placeholder="Введите адрес участка"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="area">Площадь (м²)</label>
+            <input
+                type="number"
+                id="area"
+                placeholder="Например, 1500"
+                min="1"
+                required
+            >
+        </div>
+
+        <button type="submit">Отправить заявку</button>
+    </form>
+
+    <p id="registration-message"></p>
+
+</section>
+
+    <section id="details-section" hidden>
+        <button id="back-button" class="back-button">
+            ← Назад к результатам
+        </button>
+
+        <div class="details-heading">
+            <p class="eyebrow">СВЕДЕНИЯ ОБ УЧАСТКЕ</p>
+            <h2 id="details-title"></h2>
+            <p id="details-address" class="muted"></p>
+        </div>
+
+        <div class="details-grid">
+
+            <div class="info-card">
+                <p class="card-label">ТЕКУЩИЙ ВЛАДЕЛЕЦ</p>
+                <h3 id="current-owner"></h3>
+                <p id="owner-since" class="muted"></p>
+
+                <div class="divider"></div>
+
+                <div class="fact">
+                    <span>Номер участка</span>
+                    <strong id="land-number"></strong>
+                </div>
+
+                <div class="fact">
+                    <span>Площадь</span>
+                    <strong id="land-area"></strong>
+                </div>
+                <div id="transfer-panel" hidden>
+
+    <button type="button" id="open-transfer">
+        Передать земельный участок
+    </button>
+                    <p id="transfer-status" hidden></p>
+
+    <form id="transfer-form" hidden>
+
+        <h3>Заявка на передачу участка</h3>
+
+        <div class="form-group">
+
+            <label for="new-owner">
+                ФИО нового владельца
+            </label>
+
+            <input
+                type="text"
+                id="new-owner"
+                placeholder="Введите ФИО"
+                required
+            >
+
+        </div>
+
+        <p class="muted">
+            Право собственности изменится после
+            подтверждения блока.
+        </p>
+
+        <button type="submit" id="transfer-submit">
+            Отправить заявку
+        </button>
+
+        <button type="button" id="cancel-transfer">
+            Отмена
+        </button>
+
+    </form>
+
+    <p id="transfer-message" aria-live="polite"></p>
+
+        </div>
+            </div>
+
+            <div class="info-card">
+                <p class="eyebrow">ПЕРЕДАЧА ПРАВ</p>
+                <h3>История владения</h3>
+                <p class="muted">
+                    Предыдущие владельцы и периоды владения.
+                </p>
+
+                <div id="ownership-history" class="timeline"></div>
+            </div>
+
+        </div>
+
+        <p class="demo-note">
+        </p>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <span>Земельный реестр</span>
+    <span>Учебный проект</span>
+</footer>
+
+<script src="auth.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

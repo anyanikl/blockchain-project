@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Панель администратора</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body hidden>
+
+<header class="header">
+
+    <div class="logo">
+
+        <div class="logo-icon">З</div>
+
+        <div>
+            <h2>Панель администратора</h2>
+            <p>Управление земельным реестром</p>
+        </div>
+
+    </div>
+
+    <div class="header-actions">
+
+        <button type="button" id="open-network">
+            Ноды сети
+        </button>
+
+        <button type="button" id="open-blockchain">
+            Блокчейн
+        </button>
+
+        <button type="button" id="open-consensus">
+            Согласование
+        </button>
+
+        <button type="button" id="open-events">
+            Журнал событий
+        </button>
+
+        <div id="connection-status"
+             class="connection-status">
+            Проверяем подключение...
+        </div>
+
+        <span id="current-user"></span>
+
+        <button type="button" id="back-to-registry">
+            Земельный реестр
+        </button>
+
+        <button type="button" id="logout-button">
+            Выйти
+        </button>
+
+    </div>
+
+</header>
+
+
+<main class="container">
+
+    <section class="intro">
+
+        <p class="eyebrow">УПРАВЛЕНИЕ СИСТЕМОЙ</p>
+
+        <h1>Панель администратора</h1>
+
+        <p class="intro-text">
+            Подтверждение заявок пользователей,
+            управление блокчейном и контроль состояния сети.
+        </p>
+
+    </section>
+
+<section id="applications-section"
+         class="registration-section">
+
+    <h2>Подтверждение заявок</h2>
+
+    <p>
+        Просмотрите поступившие заявки пользователей
+        перед созданием нового блока.
+    </p>
+
+    <div class="network-summary">
+
+        <div class="network-card">
+            <p>Всего заявок</p>
+            <strong id="applications-count">—</strong>
+        </div>
+
+        <div class="network-card">
+            <p>Регистрация участков</p>
+            <strong id="applications-register">—</strong>
+        </div>
+
+        <div class="network-card">
+            <p>Передача собственности</p>
+            <strong id="applications-transfer">—</strong>
+        </div>
+
+        <div class="network-card">
+            <p>Источник данных</p>
+            <strong>8000</strong>
+        </div>
+
+    </div>
+
+    <div class="applications-toolbar">
+
+        <h3>Поступившие заявки</h3>
+
+        <button type="button" id="refresh-applications">
+            Обновить
+        </button>
+
+    </div>
+
+    <div id="applications-list"></div>
+
+    <p id="applications-message"
+       aria-live="polite"></p>
+
+    <p id="applications-updated"
+       class="muted"></p>
+
+    <div class="block-controls">
+
+        <button type="button" id="mine-block" disabled>
+            Создать и согласовать блок
+        </button>
+
+        <p id="mine-hint" class="muted"></p>
+
+        <p id="block-message" aria-live="polite"></p>
+
+    </div>
+
+</section>
+
+
+    <section id="network-section" class="network-section">
+
+    <p class="eyebrow">СЕТЬ БЛОКЧЕЙНА</p>
+    <h2>Состояние нод</h2>
+
+    <p class="muted">
+        Информация о доступности и состоянии нод сети.
+    </p>
+
+    <div class="network-controls">
+
+        <label for="node-select">Текущая нода:</label>
+
+        <select id="node-select">
+            <option value="8000">Node 8000</option>
+            <option value="8001">Node 8001</option>
+            <option value="8002">Node 8002</option>
+        </select>
+
+        <button type="button" id="refresh-network">
+            Обновить
+        </button>
+
+    </div>
+
+    <div class="network-summary">
+
+        <div class="network-card">
+            <p>Доступно нод</p>
+            <h3 id="network-online">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Текущая роль</p>
+            <h3 id="network-role">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Блоков в цепочке</p>
+            <h3 id="network-blocks">—</h3>
+        </div>
+
+    </div>
+
+    <div class="network-table-wrapper">
+
+        <table class="network-table">
+            <thead>
+                <tr>
+                    <th>Нода</th>
+                    <th>Роль</th>
+                    <th>Доступность</th>
+                    <th>Состояние</th>
+                    <th>Блоков</th>
+                    <th>Последний хэш</th>
+                </tr>
+            </thead>
+
+            <tbody id="network-nodes"></tbody>
+        </table>
+
+    </div>
+
+    <p id="network-message"></p>
+    <p id="network-known" class="muted"></p>
+    <p id="network-updated" class="muted"></p>
+<div class="sync-panel">
+
+    <h3>Синхронизация блокчейна</h3>
+
+    <p class="muted">
+        Получение недостающих подтверждённых блоков
+        от других нод сети.
+    </p>
+
+    <div class="network-summary">
+
+        <div class="network-card">
+            <p>Локальная цепочка</p>
+            <h3 id="sync-local-length">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Максимальная длина у соседей</p>
+            <h3 id="sync-max-length">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Недостающие блоки</p>
+            <h3 id="sync-missing">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Состояние</p>
+            <h3 id="sync-state">—</h3>
+        </div>
+
+    </div>
+
+    <p id="sync-last-time" class="muted"></p>
+
+    <p id="sync-info"></p>
+
+    <button type="button" id="sync-button" disabled>
+        Синхронизировать
+    </button>
+
+    <p id="sync-message" aria-live="polite"></p>
+
+</div>
+</section>
+
+    <section id="blockchain-section" class="blockchain-section">
+
+    <p class="eyebrow">РАСПРЕДЕЛЁННЫЙ РЕЕСТР</p>
+    <h2>Блокчейн</h2>
+
+    <p class="muted">
+        Просмотр подтверждённых блоков и содержащихся
+        в них транзакций.
+    </p>
+
+    <div class="network-controls">
+
+        <span id="blockchain-node"></span>
+
+        <button type="button" id="refresh-blockchain">
+            Обновить
+        </button>
+
+    </div>
+
+    <div class="network-summary">
+
+        <div class="network-card">
+            <p>Подтверждённых блоков</p>
+            <h3 id="blockchain-count">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Последний блок</p>
+            <h3 id="blockchain-last">—</h3>
+        </div>
+
+    </div>
+
+    <p id="blockchain-message" aria-live="polite"></p>
+
+    <div id="blockchain-list"></div>
+
+</section>
+
+    <section id="consensus-section" class="network-section">
+
+    <p class="eyebrow">КОНСЕНСУС БЛОКЧЕЙНА</p>
+    <h2>Согласование блоков</h2>
+
+    <p class="muted">
+        Согласование нового блока лидером и участниками сети.
+        Необходимый кворум — 2 из 3 нод.
+    </p>
+
+    <div class="network-controls">
+        <span>Источник данных: нода-лидер</span>
+
+        <button type="button" id="refresh-consensus">
+            Обновить
+        </button>
+    </div>
+
+    <div class="network-summary">
+
+        <div class="network-card">
+            <p>Номер блока</p>
+            <h3 id="consensus-block">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Транзакций</p>
+            <h3 id="consensus-transactions">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Известные голоса «За»</p>
+            <h3 id="consensus-votes-count">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Состояние</p>
+            <h3 id="consensus-state">—</h3>
+        </div>
+
+    </div>
+
+    <p id="consensus-id" class="block-field"></p>
+    <p id="consensus-hash" class="block-field"></p>
+
+    <h3>Кворум</h3>
+
+    <div class="quorum-progress">
+        <div id="quorum-fill"></div>
+    </div>
+
+    <p id="quorum-text" class="muted">
+        Необходимо минимум 2 подтверждения из 3.
+    </p>
+
+    <div class="network-table-wrapper">
+
+        <table class="network-table">
+            <thead>
+                <tr>
+                    <th>Нода</th>
+                    <th>Роль</th>
+                    <th>Голос</th>
+                    <th>Комментарий</th>
+                </tr>
+            </thead>
+
+            <tbody id="consensus-votes"></tbody>
+        </table>
+
+    </div>
+
+    <p id="consensus-message" aria-live="polite"></p>
+
+</section>
+    <section id="events-section" class="network-section">
+
+    <p class="eyebrow">МОНИТОРИНГ СИСТЕМЫ</p>
+    <h2>Журнал событий</h2>
+
+    <p class="muted">
+        Информация о работе сети, синхронизации,
+        согласовании блоков и системных ошибках.
+    </p>
+
+    <div class="network-controls">
+
+        <span id="events-node"></span>
+
+        <button type="button" id="refresh-events">
+            Обновить
+        </button>
+
+    </div>
+
+    <div class="network-summary">
+
+        <div class="network-card">
+            <p>Информационные события</p>
+            <h3 id="events-info-count">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Предупреждения</p>
+            <h3 id="events-warning-count">—</h3>
+        </div>
+
+        <div class="network-card">
+            <p>Ошибки</p>
+            <h3 id="events-error-count">—</h3>
+        </div>
+
+    </div>
+
+    <div class="network-controls">
+
+        <label for="events-level">Уровень:</label>
+
+        <select id="events-level">
+            <option value="ALL">Все события</option>
+            <option value="INFO">Информация</option>
+            <option value="WARNING">Предупреждения</option>
+            <option value="ERROR">Ошибки</option>
+        </select>
+
+        <label for="events-category">Категория:</label>
+
+        <select id="events-category">
+            <option value="ALL">Все категории</option>
+            <option value="NETWORK">Сеть</option>
+            <option value="SYNC">Синхронизация</option>
+            <option value="CONSENSUS">Согласование</option>
+            <option value="INTEGRITY">Целостность</option>
+            <option value="VALIDATION">Валидация</option>
+            <option value="API">API</option>
+        </select>
+
+    </div>
+
+    <p id="events-message" aria-live="polite"></p>
+
+    <div id="events-list"></div>
+
+    <p id="events-updated" class="muted"></p>
+
+</section>
+
+
+</main>
+
+
+<footer class="footer">
+
+    <span>Земельный реестр</span>
+    <span>Панель администратора</span>
+
+</footer>
+
+<script src="auth.js"></script>
+<script src="admin.js"></script>
+
+</body>
+</html>
