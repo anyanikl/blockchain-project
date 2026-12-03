@@ -1,0 +1,22 @@
+{
+    "hash": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+    "index": 6,
+    "nonce": 0,
+    "previous_hash": "5317220eda83deb75e4a832eb9da3cd4889346d9d937e7b81da794f868078020",
+    "status": "confirmed",
+    "timestamp": 1796294516,
+    "transactions": [
+        {
+            "application_id": null,
+            "approved_by": "REGISTRAR",
+            "buyer": "Ла Ла",
+            "created_at": null,
+            "land_id": "Тест передачи",
+            "seller": "Лю Лю",
+            "timestamp": 1796294500,
+            "tx_hash": "9fded311e73905b4df3a93f690bf6c940634110949dc87f65f1b9a50c5feeb29",
+            "tx_id": "tx-361715c1",
+            "type": "SELL_LAND"
+        }
+    ]
+}

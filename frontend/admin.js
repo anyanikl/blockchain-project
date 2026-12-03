@@ -1608,6 +1608,20 @@ function createApplicationCard(transaction) {
 
     const title = document.createElement("h3");
 
+    if (transaction.document_name && transaction.document_url) {
+    const link = document.createElement("a");
+    link.href = transaction.document_url;
+    link.target = "_blank";
+    link.textContent = transaction.document_name;
+    link.className = "document-link";
+
+    const field = document.createElement("div");
+    field.className = "block-field";
+    field.innerHTML = "<strong>Прикреплённый документ: </strong>";
+    field.appendChild(link);
+    card.appendChild(field);
+}
+
 
     // Определяем тип заявки
 

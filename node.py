@@ -58,8 +58,63 @@ DEMO_USERS = {
     "user": {"password": "user", "role": "USER", "token": "user-token"},
     "registrar": {"password": "registrar", "role": "REGISTRAR", "token": "demo-registrar-token"},
 }
+import os
+import base64
+from flask import send_from_directory
+
+# создадим папку для файлов
+UPLOAD_DIR = os.path.join("data", "uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
+@app.route("/upload", methods=["POST"])
+def upload_file():
+    if "file" not in request.files:
+        return _err(ErrorCode.MISSING_FIELDS, "Файл не передан")
+
+    file = request.files["file"]
+    if file.filename == "":
+        return _err(ErrorCode.MISSING_FIELDS, "Имя файла пустое")
+
+    # 1. Безопасно извлекаем расширение (например, .docx, .pdf)
+    original_filename = file.filename
+    ext = os.path.splitext(original_filename)[1].lower()
+
+    # 2. Генерируем уникальное имя (UUID), чтобы избежать проблем с кириллицей и дубликатами
+    # Но сохраняем оригинальное имя для отображения в UI
+    unique_filename = f"{uuid.uuid4().hex}{ext}"
+
+    filepath = os.path.join(UPLOAD_DIR, unique_filename)
+    file.save(filepath)
+
+    # 3. Возвращаем и уникальное имя для ссылки, и оригинальное имя для красоты
+    return jsonify({
+        "status": "success",
+        "filename": unique_filename,  # для ссылки на скачивание
+        "original_name": original_filename,  # для отображения у регистратора
+        "url": f"/files/{unique_filename}"
+    }), 201
+
+
+from flask import send_from_directory
+
+
+@app.route("/files/<filename>", methods=["GET"])
+def download_file(filename):
+    # Защита от path traversal
+    if ".." in filename or "/" in filename:
+        return _err(ErrorCode.INVALID_PARAMS, "Недопустимое имя файла")
+
+    filepath = os.path.join(UPLOAD_DIR, filename)
+    if not os.path.exists(filepath):
+        return _err(ErrorCode.NOT_FOUND, f"Файл {filename} не найден")
+
+    # Отдаем файл как attachment (чтобы браузер скачивал, а не открывал)
+    return send_from_directory(
+        UPLOAD_DIR,
+        filename,
+        as_attachment=True
+    )
 @app.route("/login", methods=["POST"])
 def login():
     """
@@ -621,13 +676,22 @@ def submit_transaction():
         tx_data["owner"] = data.get("owner")
         tx_data["address"] = data.get("address")
         tx_data["area_sqm"] = data.get("area_sqm")
-        extra = {"owner": data.get("owner"),
-                 "address": data.get("address"),
-                 "area_sqm": data.get("area_sqm")}
+        tx_data["document_name"] = data.get("document_name")
+        tx_data["document_url"] = data.get("document_url")
+
+        extra = {
+            "owner": data.get("owner"),
+            "address": data.get("address"),
+            "area_sqm": data.get("area_sqm"),
+            "document_name": data.get("document_name"),
+            "document_url": data.get("document_url")
+        }
     else:  # SELL_LAND
         tx_data["seller"] = data.get("seller")
         tx_data["buyer"] = data.get("buyer")
         extra = {"seller": data.get("seller"), "buyer": data.get("buyer")}
+
+
 
     if is_leader:
         tx = Transaction(

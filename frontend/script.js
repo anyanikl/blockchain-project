@@ -39,6 +39,40 @@ registrationForm.addEventListener("submit", async function(event) {
     event.preventDefault();
     // Проверяем права пользователя
 
+    const documentInput = document.querySelector("#document");
+    const attachedFile = documentInput.files[0];
+
+    console.log("=== ПРОВЕРКА ФАЙЛА ===");
+    console.log("documentInput:", documentInput);
+    console.log("attachedFile:", attachedFile);
+
+    let documentUrl = null;
+    let documentName = null;
+
+    // Если файл выбран — сначала загружаем
+    if (attachedFile) {
+        console.log("✅ Файл выбран, начинаю загрузку:", attachedFile.name);
+        const formData = new FormData();
+        formData.append("file", attachedFile);
+
+        try {
+            const uploadResp = await fetch(`${API_URL}/upload`, {
+                method: "POST",
+                body: formData
+            });
+            const uploadResult = await uploadResp.json();
+            if (uploadResp.ok && uploadResult.status === "success") {
+                documentName = uploadResult.filename;
+                documentUrl = `${API_URL}${uploadResult.url}`; // http://127.0.0.1:8000/files/...
+            }
+        } catch (e) {
+            console.error("Ошибка загрузки файла:", e);
+            // Не блокируем отправку заявки, просто без файла
+        }
+    } else {
+        console.log("❌ Файл НЕ выбран, загрузка пропущена");
+    }
+
     if (!getAuthSession()) {
 
     document.querySelector("#registration-message")
@@ -72,12 +106,15 @@ registrationForm.addEventListener("submit", async function(event) {
         return;
     }
 
-    // Формируем данные для отправки на сервер
+
+
     const landData = {
         land_id: landId,
         owner: owner,
         address: address,
-        area_sqm: Number(area)
+        area_sqm: Number(area),
+        document_name: documentName,
+        document_url: documentUrl
     };
 
     try {
